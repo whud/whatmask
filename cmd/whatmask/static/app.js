@@ -2,11 +2,13 @@ const input = document.getElementById('input');
 const errorDiv = document.getElementById('error');
 const resultsDiv = document.getElementById('results');
 let timer = null;
+let latestRequest = 0; // only the newest request may update the page
 
 input.addEventListener('input', function () {
   clearTimeout(timer);
   const val = this.value.trim();
   if (!val) {
+    latestRequest++; // ignore any answer still on its way
     errorDiv.textContent = '';
     resultsDiv.innerHTML = '';
     return;
@@ -15,19 +17,23 @@ input.addEventListener('input', function () {
 });
 
 async function fetchCalc(val) {
-  errorDiv.textContent = '';
-  resultsDiv.innerHTML = '';
+  const request = ++latestRequest;
+  let data;
   try {
     const res = await fetch('/api/calc?input=' + encodeURIComponent(val));
-    const data = await res.json();
-    if (data.error) {
-      errorDiv.textContent = data.error;
-      return;
-    }
-    renderResults(data);
+    data = await res.json();
   } catch {
-    errorDiv.textContent = 'request failed';
+    data = { error: 'request failed' };
   }
+  if (request !== latestRequest) return; // a newer request has been sent
+
+  errorDiv.textContent = '';
+  resultsDiv.innerHTML = '';
+  if (data.error) {
+    errorDiv.textContent = data.error;
+    return;
+  }
+  renderResults(data);
 }
 
 function renderResults(data) {
@@ -81,8 +87,6 @@ function renderResults(data) {
   resultsDiv.appendChild(table);
 }
 
-input.focus();
-
 // Show the running version next to the GitHub link in the footer.
 // Release versions (v1.2.3) link to their release notes.
 async function showVersion() {
@@ -106,3 +110,5 @@ async function showVersion() {
 }
 
 showVersion();
+
+input.focus();
