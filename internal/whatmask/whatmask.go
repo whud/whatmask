@@ -1,11 +1,9 @@
-// Whatmask — subnet calculator.
-//
-// Original C implementation by Joe Laffey (laffeycomputer.com/whatmask.html).
-// Ruby rewrite by Mike Gee (github.com/geezyx/whatmask).
-// Go rewrite for web service.
-//
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// Package whatmask does the subnet calculations for IPv4 and IPv6.
+//
+// Based on whatmask by Joe Laffey (laffeycomputer.com/whatmask.html) and
+// its Ruby rewrite by Mike Gee (github.com/geezyx/whatmask).
 package whatmask
 
 import (

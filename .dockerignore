@@ -1,18 +1,5 @@
-.git
-.github
-.claude
-.env
-.env.*
-*.pem
-*.key
-*.gem
-docs/
-spec/
-lib/
-bin/
-Gemfile*
-Rakefile
-*.gemspec
-README.md
-LICENSE
-ChangeLog.md
+# The Dockerfile only needs these; everything else stays out of the build.
+*
+!go.mod
+!cmd/
+!internal/

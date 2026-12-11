@@ -1,6 +1,6 @@
-// IPv6 subnet calculation for whatmask.
-//
 // SPDX-License-Identifier: GPL-3.0-or-later
+
+// IPv6 calculations.
 
 package whatmask
 

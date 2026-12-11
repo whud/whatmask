@@ -16,7 +16,9 @@ Last usable:      192.168.1.254
 Usable hosts:     254
 ```
 
-It runs in your terminal, or as a small web server with a browser UI and a JSON API.
+It runs in your terminal, or as a small web server with a browser UI and a JSON API:
+
+<img src="docs/screenshot.png" alt="The whatmask web interface showing the details of 192.168.1.0/24" width="480">
 
 **Features:**
 - Accepts masks in any common format: `/24`, `255.255.255.0`, `0xffffff00` or a wildcard (`0.0.0.255`)
@@ -24,43 +26,19 @@ It runs in your terminal, or as a small web server with a browser UI and a JSON 
 - IPv6 address type classification (Global Unicast, Link-Local, Unique Local, etc.)
 - Web UI with live results as you type
 - JSON REST API for programmatic use
-- Single binary with no dependencies, plus a 2.5MB Docker image
+- Single program with no dependencies, plus a 3MB Docker image
 
 ## Install
 
 There are three ways to get whatmask:
 
-- **Download a ready-made program** (below): no other software needed.
-- **Install with Go**: if you already have Go, see [Install with Go](#install-with-go).
+- **Install with Go** (below): builds the command-line tool on your computer.
+- **Download a ready-made program** from the [latest release](https://github.com/whud/whatmask/releases/latest), for Linux, macOS and Windows. No Go needed: unpack it and put `whatmask` in a folder on your `PATH`.
 - **Run the web interface with Docker**: see [Running with Docker](#running-with-docker).
-
-### Download a ready-made program
-
-Go to the [latest release](https://github.com/whud/whatmask/releases/latest) and download the file for your system:
-
-| System | File |
-|---|---|
-| Linux (most PCs and servers) | `whatmask_*_linux_amd64.tar.gz` |
-| Linux on ARM (e.g. Raspberry Pi 4/5) | `whatmask_*_linux_arm64.tar.gz` |
-| macOS with Apple chip (M1 and later) | `whatmask_*_darwin_arm64.tar.gz` |
-| macOS with Intel chip | `whatmask_*_darwin_amd64.tar.gz` |
-| Windows | `whatmask_*_windows_amd64.zip` |
-
-Unpack it and move the `whatmask` program somewhere on your `PATH`. On Linux and macOS, for example:
-
-```bash
-tar xzf whatmask_*_linux_amd64.tar.gz
-sudo mv whatmask /usr/local/bin/
-whatmask /24
-```
-
-On macOS, if you downloaded with a browser, macOS may block the program the first time. Allow it under System Settings → Privacy & Security, or remove the download flag with `xattr -d com.apple.quarantine whatmask`.
-
-To update, download the latest release again. `checksums.txt` on the release page lets you verify the download with `sha256sum --check --ignore-missing checksums.txt`.
 
 ### Install with Go
 
-**Prerequisite:** [Go](https://go.dev/doc/install) 1.21 or newer. Run `go version` to check. If your Go is older than the version whatmask needs, Go downloads the right version automatically.
+**Prerequisite:** [Go](https://go.dev/doc/install) 1.21 or newer. Run `go version` to check. If whatmask needs a newer Go than you have, Go downloads it automatically.
 
 #### 1. Install whatmask
 
@@ -110,7 +88,7 @@ Then run `whatmask /24` again.
 
 #### Updating and uninstalling
 
-Run `whatmask --version` to see which version you have. To update, run the install command again. To uninstall, delete the binary with `rm ~/go/bin/whatmask`, or delete `%USERPROFILE%\go\bin\whatmask.exe` on Windows.
+Run `whatmask --version` to see which version you have. To update, run the install command again. To uninstall, delete the program with `rm ~/go/bin/whatmask`, or delete `%USERPROFILE%\go\bin\whatmask.exe` on Windows.
 
 ## Usage
 
@@ -148,6 +126,8 @@ whatmask --serve --port 3000   # http://localhost:3000
 
 The port can also be set with the `PORT` environment variable. The default is `8080`.
 
+The server allows each visitor 60 requests a minute. If the server is only reachable through [Cloudflare](https://www.cloudflare.com/) (for example with a Cloudflare Tunnel), add `--trust-cloudflare`. Otherwise every visitor arrives from the same tunnel address and they all share one limit. Don't use it on a server that is reachable directly: anyone could then fake their address and get around the limit.
+
 ### Running with Docker
 
 To host the web interface without installing Go, run the prebuilt image (works on x86-64 and ARM64):
@@ -158,13 +138,19 @@ docker run -d --name whatmask --restart unless-stopped -p 8080:8080 ghcr.io/whud
 
 `--restart unless-stopped` makes Docker start the container again after a crash or reboot, unless you stop it yourself. To use a different port, change the first number: `-p 3000:8080` serves on port 3000.
 
+Behind a Cloudflare Tunnel running on the same machine, publish the port on `127.0.0.1` only, so the server is reachable only through the tunnel, and add `--trust-cloudflare` after the image name:
+
+```bash
+docker run -d --name whatmask --restart unless-stopped -p 127.0.0.1:8080:8080 ghcr.io/whud/whatmask --trust-cloudflare
+```
+
 `ghcr.io/whud/whatmask` means the `latest` tag: the newest release. The newest release is rebuilt every week with the latest Go security fixes and scanned for known vulnerabilities before it is published, so pulling `latest` regularly keeps you patched. Other tags:
 
 - `1`: the newest 1.x release, which never includes breaking changes
-- `1.1.0` (any exact version): that release, as it was built at the time; not rebuilt with later security fixes
+- `1.2.0` (any exact version): that release, as it was built at the time; not rebuilt with later security fixes
 - `main`: the current development version, for testing only
 
-To update to the latest image:
+To update to the latest image, pull it and recreate the container with the same `docker run` command you used before:
 
 ```bash
 docker pull ghcr.io/whud/whatmask
@@ -234,7 +220,7 @@ curl "localhost:8080/api/calc?input=2001:db8::1/48"
 }
 ```
 
-**Error** (400):
+**Errors** come back with status 400 for input whatmask can't read, or 429 when a client goes over the rate limit, and a message:
 
 ```json
 {
@@ -246,37 +232,18 @@ curl "localhost:8080/api/calc?input=2001:db8::1/48"
 
 Returns the running version, for example `{"version": "v1.2.0"}`.
 
-## Development
+## Contributing
 
-```bash
-git clone https://github.com/whud/whatmask.git
-cd whatmask
-go test ./...
-go build ./cmd/whatmask/
-./whatmask /24
-```
-
-### Releasing
-
-Releases are built by GitHub Actions. To publish a new version:
-
-```bash
-git tag v1.2.3
-git push origin v1.2.3
-```
-
-This publishes the Docker image (`1.2.3`, `1.2`, `1`, `latest`) and a [GitHub Release](https://github.com/whud/whatmask/releases) with the downloadable programs and release notes. Use [semantic versioning](https://semver.org): raise the last number for fixes, the middle number for new features, and the first number for changes that break how people use whatmask.
-
-Make a new release after merging a Dependabot pull request that updates Go, so the downloadable programs and the weekly Docker rebuilds use the new Go version.
+To build whatmask from source, run the tests, or make a release, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## History
 
-This is a complete rewrite of the original [whatmask](http://www.laffeycomputer.com/whatmask.html) C command-line tool by Joe Laffey. 
+whatmask was first written in C by Joe Laffey of Laffey Computer Imaging and released under the GPL ([original page](http://www.laffeycomputer.com/whatmask.html); last version 1.2, 2003).
 
-The [Ruby rewrite](https://github.com/geezyx/whatmask) by Mike Gee served as the starting point. This version is a single Go binary that works both as a command-line tool and as a web service.
+Mike Gee ([@geezyx](https://github.com/geezyx)) later rewrote it in Ruby: [geezyx/whatmask](https://github.com/geezyx/whatmask). This project started from his repository. It is a new implementation in Go that adds IPv6 support, a web interface and a JSON API.
 
-This project was built with [Claude Code](https://claude.ai/claude-code) by Anthropic.
+This version was built with [Claude Code](https://claude.com/claude-code) by Anthropic.
 
 ## License
 
-GPL-3.0
+[GPL-3.0-or-later](LICENSE)
