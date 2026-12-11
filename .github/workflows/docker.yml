@@ -54,6 +54,9 @@ jobs:
           echo "Building $version (release: $release)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "release=$release" >> "$GITHUB_OUTPUT"
+          # The commit actually built: on weekly/manual runs this is the release
+          # tag's commit, not the commit that started the run.
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -89,6 +92,8 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           flavor: latest=false
+          labels: |
+            org.opencontainers.image.revision=${{ steps.target.outputs.sha }}
           tags: |
             type=semver,pattern={{version}},value=${{ steps.target.outputs.version }},enable=${{ steps.target.outputs.release }}
             type=semver,pattern={{major}}.{{minor}},value=${{ steps.target.outputs.version }},enable=${{ steps.target.outputs.release }}
