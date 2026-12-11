@@ -1,0 +1,16 @@
+# Opens pull requests when the Go base image (e.g. a new Go major version),
+# the GitHub Actions used by the workflow, or Go modules have updates.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly

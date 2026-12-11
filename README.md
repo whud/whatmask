@@ -118,25 +118,23 @@ The port can also be set with the `PORT` environment variable. The default is `8
 
 ### Running with Docker
 
-To host the web interface without installing Go, build and run the Docker image from a clone of this repo:
+To host the web interface without installing Go, run the prebuilt image (x86-64 and ARM64):
 
 ```bash
-git clone https://github.com/whud/whatmask.git
-cd whatmask
-docker build -t whatmask .
-docker run -d --name whatmask --restart unless-stopped -p 8080:8080 whatmask
+docker run -d --name whatmask --restart unless-stopped -p 8080:8080 ghcr.io/whud/whatmask
 ```
 
 `--restart unless-stopped` makes Docker start the container again after a crash or reboot, unless you stop it yourself. To use a different port, change the first number: `-p 3000:8080` serves on port 3000.
 
-To update to the latest version:
+The image is rebuilt every week with the latest Go security fixes, and is scanned for known vulnerabilities before it is published. To update to the latest image:
 
 ```bash
-git pull
-docker build -t whatmask .
+docker pull ghcr.io/whud/whatmask
 docker stop whatmask && docker rm whatmask
-docker run -d --name whatmask --restart unless-stopped -p 8080:8080 whatmask
+docker run -d --name whatmask --restart unless-stopped -p 8080:8080 ghcr.io/whud/whatmask
 ```
+
+To build the image yourself instead, run `docker build -t whatmask .` from a clone of this repo.
 
 ### JSON API
 

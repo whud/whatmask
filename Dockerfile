@@ -1,9 +1,14 @@
-FROM golang:1.27-alpine AS build
+# Build stage: runs on the build machine's own architecture and cross-compiles
+# for the target, so multi-architecture images build fast without emulation.
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
+ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod ./
 COPY cmd/ cmd/
 COPY internal/ internal/
-RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /whatmask ./cmd/whatmask/
+RUN go test ./...
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags="-s -w" -o /whatmask ./cmd/whatmask/
 
 FROM scratch
 COPY --from=build /whatmask /whatmask
