@@ -46,8 +46,6 @@ go install github.com/whud/whatmask/cmd/whatmask@latest
 whatmask /24
 ```
 
-Prebuilt binaries for Linux, macOS and Windows: [latest release](https://github.com/whud/whatmask/releases/latest). Unpack and place `whatmask` on your `PATH`.
-
 <details>
 <summary><b>Adding Go's bin folder to PATH</b></summary>
 <br>
@@ -70,6 +68,23 @@ Prebuilt binaries for Linux, macOS and Windows: [latest release](https://github.
 <br>
 
 Check the version with `whatmask --version`. Update by running `go install` again. Uninstall by deleting `~/go/bin/whatmask` (`%USERPROFILE%\go\bin\whatmask.exe` on Windows).
+
+</details>
+
+Without Go: download a prebuilt binary for Linux, macOS or Windows from the [latest release](https://github.com/whud/whatmask/releases/latest).
+
+<details>
+<summary><b>Using a downloaded binary</b></summary>
+<br>
+
+Unpack it and run it from that folder:
+
+```
+./whatmask /24            # Linux and macOS
+.\whatmask.exe /24        # Windows (PowerShell)
+```
+
+To run `whatmask` from any folder, move it to a folder on your `PATH`. On macOS, if the system says the developer cannot be verified, run `xattr -d com.apple.quarantine whatmask` first.
 
 </details>
 
