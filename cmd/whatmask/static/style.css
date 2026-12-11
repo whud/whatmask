@@ -30,7 +30,7 @@ h1 {
 }
 
 .subtitle {
-  color: #6c7086;
+  color: #9399b2;
   font-size: 0.95rem;
   margin-bottom: 1.75rem;
 }
@@ -45,7 +45,7 @@ input {
   font-size: 1.05rem;
   font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
   background: #313244;
-  border: 1.5px solid #45475a;
+  border: 1.5px solid #6c7086;
   color: #cdd6f4;
   border-radius: 8px;
   outline: none;
@@ -53,7 +53,7 @@ input {
 }
 
 input::placeholder {
-  color: #6c7086;
+  color: #a6adc8;
 }
 
 input:focus {
@@ -63,7 +63,7 @@ input:focus {
 
 .hint {
   font-size: 0.8rem;
-  color: #6c7086;
+  color: #9399b2;
   margin-top: 0.5rem;
 }
 
@@ -81,6 +81,7 @@ input:focus {
 table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   background: #313244;
   border-radius: 8px;
   overflow: hidden;
@@ -94,19 +95,30 @@ tr:not(:last-child) {
 th, td {
   padding: 0.6rem 1rem;
   text-align: left;
+  vertical-align: top;
   font-size: 0.9rem;
 }
 
 th {
-  color: #6c7086;
+  color: #a6adc8;
   font-weight: 500;
-  width: 45%;
+  width: 40%;
 }
 
 td {
   font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
   color: #89b4fa;
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Expanded IPv6 form, on a second line under the compressed one */
+td .expanded {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #a6adc8;
 }
 
 footer {
@@ -117,7 +129,7 @@ footer {
 
 footer,
 footer a {
-  color: #6c7086;
+  color: #9399b2;
   text-decoration: none;
 }
 
@@ -125,9 +137,8 @@ footer a:hover {
   color: #89b4fa;
 }
 
-tr.muted th,
-tr.muted td {
-  opacity: 0.5;
-  font-size: 0.82rem;
-  padding-top: 0;
+@media (max-width: 480px) {
+  th, td {
+    padding: 0.55rem 0.75rem;
+  }
 }

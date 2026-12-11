@@ -4,26 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>whatmask</title>
-  <meta name="description" content="Subnet calculator for IPv4 and IPv6">
+  <meta name="description" content="IPv4 and IPv6 subnet calculator">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
     <h1>whatmask</h1>
-    <p class="subtitle">subnet calculator</p>
+    <p class="subtitle">IPv4 and IPv6 subnet calculator</p>
     <div class="input-wrap">
       <input
         type="text"
         id="input"
+        aria-label="Mask or network"
+        aria-describedby="hint error"
         placeholder="192.168.1.0/24 or 2001:db8::/32"
         autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
         spellcheck="false"
       >
     </div>
-    <p class="hint">Try: /24, 255.255.255.0, 192.168.1.0/24, or 2001:db8::1/48</p>
-    <div id="error"></div>
-    <div id="results"></div>
+    <p class="hint" id="hint">Try: /24, 255.255.255.0, 192.168.1.0/24, or 2001:db8::1/48</p>
+    <div id="error" aria-live="polite"></div>
+    <div id="results" aria-live="polite"></div>
     <footer>
       <a href="https://github.com/whud/whatmask">GitHub</a><span id="version"></span>
     </footer>
