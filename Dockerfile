@@ -2,13 +2,15 @@
 # for the target, so multi-architecture images build fast without emulation.
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETOS TARGETARCH
+# Version shown by whatmask --version; set by the release workflow.
+ARG VERSION=
 WORKDIR /src
 COPY go.mod ./
 COPY cmd/ cmd/
 COPY internal/ internal/
 RUN go test ./...
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w" -o /whatmask ./cmd/whatmask/
+    go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /whatmask ./cmd/whatmask/
 
 FROM scratch
 COPY --from=build /whatmask /whatmask

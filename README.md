@@ -28,9 +28,41 @@ It runs in your terminal, or as a small web server with a browser UI and a JSON 
 
 ## Install
 
-**Prerequisite:** [Go](https://go.dev/doc/install) 1.24 or newer. Run `go version` to check.
+There are three ways to get whatmask:
 
-### 1. Install whatmask
+- **Download a ready-made program** (below): no other software needed.
+- **Install with Go**: if you already have Go, see [Install with Go](#install-with-go).
+- **Run the web interface with Docker**: see [Running with Docker](#running-with-docker).
+
+### Download a ready-made program
+
+Go to the [latest release](https://github.com/whud/whatmask/releases/latest) and download the file for your system:
+
+| System | File |
+|---|---|
+| Linux (most PCs and servers) | `whatmask_*_linux_amd64.tar.gz` |
+| Linux on ARM (e.g. Raspberry Pi 4/5) | `whatmask_*_linux_arm64.tar.gz` |
+| macOS with Apple chip (M1 and later) | `whatmask_*_darwin_arm64.tar.gz` |
+| macOS with Intel chip | `whatmask_*_darwin_amd64.tar.gz` |
+| Windows | `whatmask_*_windows_amd64.zip` |
+
+Unpack it and move the `whatmask` program somewhere on your `PATH`. On Linux and macOS, for example:
+
+```bash
+tar xzf whatmask_*_linux_amd64.tar.gz
+sudo mv whatmask /usr/local/bin/
+whatmask /24
+```
+
+On macOS, if you downloaded with a browser, macOS may block the program the first time. Allow it under System Settings → Privacy & Security, or remove the download flag with `xattr -d com.apple.quarantine whatmask`.
+
+To update, download the latest release again. `checksums.txt` on the release page lets you verify the download with `sha256sum --check --ignore-missing checksums.txt`.
+
+### Install with Go
+
+**Prerequisite:** [Go](https://go.dev/doc/install) 1.21 or newer. Run `go version` to check. If your Go is older than the version whatmask needs, Go downloads the right version automatically.
+
+#### 1. Install whatmask
 
 ```bash
 go install github.com/whud/whatmask/cmd/whatmask@latest
@@ -38,7 +70,7 @@ go install github.com/whud/whatmask/cmd/whatmask@latest
 
 This downloads whatmask, builds it, and saves the program in Go's `bin` folder, which is `~/go/bin` on macOS and Linux or `%USERPROFILE%\go\bin` on Windows.
 
-### 2. Make sure `whatmask` runs
+#### 2. Make sure `whatmask` runs
 
 Try it:
 
@@ -76,7 +108,7 @@ Not sure which shell you use? Run `echo $SHELL`.
 
 Then run `whatmask /24` again.
 
-### Updating and uninstalling
+#### Updating and uninstalling
 
 Run `whatmask --version` to see which version you have. To update, run the install command again. To uninstall, delete the binary with `rm ~/go/bin/whatmask`, or delete `%USERPROFILE%\go\bin\whatmask.exe` on Windows.
 
@@ -118,7 +150,7 @@ The port can also be set with the `PORT` environment variable. The default is `8
 
 ### Running with Docker
 
-To host the web interface without installing Go, run the prebuilt image (x86-64 and ARM64):
+To host the web interface without installing Go, run the prebuilt image (works on x86-64 and ARM64):
 
 ```bash
 docker run -d --name whatmask --restart unless-stopped -p 8080:8080 ghcr.io/whud/whatmask
@@ -126,7 +158,13 @@ docker run -d --name whatmask --restart unless-stopped -p 8080:8080 ghcr.io/whud
 
 `--restart unless-stopped` makes Docker start the container again after a crash or reboot, unless you stop it yourself. To use a different port, change the first number: `-p 3000:8080` serves on port 3000.
 
-The image is rebuilt every week with the latest Go security fixes, and is scanned for known vulnerabilities before it is published. To update to the latest image:
+`ghcr.io/whud/whatmask` means the `latest` tag: the newest release. The newest release is rebuilt every week with the latest Go security fixes and scanned for known vulnerabilities before it is published, so pulling `latest` regularly keeps you patched. Other tags:
+
+- `1`: the newest 1.x release, which never includes breaking changes
+- `1.1.0` (any exact version): that release, as it was built at the time; not rebuilt with later security fixes
+- `main`: the current development version, for testing only
+
+To update to the latest image:
 
 ```bash
 docker pull ghcr.io/whud/whatmask
@@ -213,6 +251,19 @@ go test ./...
 go build ./cmd/whatmask/
 ./whatmask /24
 ```
+
+### Releasing
+
+Releases are built by GitHub Actions. To publish a new version:
+
+```bash
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+This publishes the Docker image (`1.2.3`, `1.2`, `1`, `latest`) and a [GitHub Release](https://github.com/whud/whatmask/releases) with the downloadable programs and release notes. Use [semantic versioning](https://semver.org): raise the last number for fixes, the middle number for new features, and the first number for changes that break how people use whatmask.
+
+Make a new release after merging a Dependabot pull request that updates Go, so the downloadable programs and the weekly Docker rebuilds use the new Go version.
 
 ## History
 
