@@ -1,11 +1,10 @@
-// Whatmask web service — subnet calculator.
-//
-// Original C implementation by Joe Laffey (laffeycomputer.com/whatmask.html).
-// Ruby rewrite by Mike Gee (github.com/geezyx/whatmask).
-// Go rewrite for web service.
-//
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// Command whatmask is a subnet calculator with a command-line mode and a
+// web server mode (--serve).
+//
+// Based on whatmask by Joe Laffey (laffeycomputer.com/whatmask.html) and
+// its Ruby rewrite by Mike Gee (github.com/geezyx/whatmask).
 package main
 
 import (
@@ -46,6 +45,9 @@ func versionString() string {
 func main() {
 	serve := flag.Bool("serve", false, "start web server instead of CLI mode")
 	port := flag.String("port", "", "port for web server (default: 8080, or PORT env)")
+	trustCloudflare := flag.Bool("trust-cloudflare", false,
+		"use the Cf-Connecting-Ip header as the client address for rate limiting;\n"+
+			"only set this when all traffic comes through Cloudflare")
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: whatmask [options] [input]\n\n")
@@ -68,7 +70,7 @@ func main() {
 	}
 
 	if *serve {
-		startServer(*port)
+		startServer(*port, *trustCloudflare)
 		return
 	}
 
@@ -119,7 +121,7 @@ func printResult(result whatmask.Result) {
 	}
 }
 
-func startServer(portFlag string) {
+func startServer(portFlag string, trustCloudflare bool) {
 	p := portFlag
 	if p == "" {
 		p = os.Getenv("PORT")
@@ -138,7 +140,9 @@ func startServer(portFlag string) {
 	mux.HandleFunc("/api/calc", handleCalc)
 	mux.HandleFunc("/api/version", handleVersion)
 
-	handler := securityHeaders(rateLimiter(mux))
+	limiter := newRateLimiter(trustCloudflare)
+	go limiter.cleanupLoop()
+	handler := securityHeaders(limiter.middleware(mux))
 
 	srv := &http.Server{
 		Addr:              ":" + p,
@@ -150,6 +154,9 @@ func startServer(portFlag string) {
 		MaxHeaderBytes:    1 << 16,
 	}
 
+	if trustCloudflare {
+		log.Printf("rate limiting by Cf-Connecting-Ip header (--trust-cloudflare)")
+	}
 	log.Printf("whatmask listening on :%s", p)
 	log.Fatal(srv.ListenAndServe())
 }
@@ -172,22 +179,23 @@ func handleCalc(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Each response is the result's fields plus a "mode" field naming its type.
 	switch v := result.(type) {
 	case *whatmask.MaskResult:
 		writeJSON(w, http.StatusOK, struct {
 			Mode string `json:"mode"`
 			*whatmask.MaskResult
-		}{"mask", v})
+		}{v.Mode(), v})
 	case *whatmask.NetworkResult:
 		writeJSON(w, http.StatusOK, struct {
 			Mode string `json:"mode"`
 			*whatmask.NetworkResult
-		}{"network", v})
+		}{v.Mode(), v})
 	case *whatmask.IPv6Result:
 		writeJSON(w, http.StatusOK, struct {
 			Mode string `json:"mode"`
 			*whatmask.IPv6Result
-		}{"network6", v})
+		}{v.Mode(), v})
 	}
 }
 
@@ -218,23 +226,41 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-const maxVisitors = 10000
+// Rate limiting: each client may make rateLimit requests per rateWindow.
+const (
+	rateLimit   = 60
+	rateWindow  = time.Minute
+	maxVisitors = 10000 // cap on tracked clients, so memory use stays bounded
+)
 
 type visitor struct {
 	count   int
 	resetAt time.Time
 }
 
-var (
-	visitors = make(map[string]*visitor)
-	mu       sync.Mutex
-)
+type rateLimiter struct {
+	trustCloudflare bool
 
-// clientIP extracts the real client IP, preferring Cf-Connecting-Ip
-// (set by Cloudflare) and falling back to RemoteAddr with port stripped.
-func clientIP(r *http.Request) string {
-	if ip := r.Header.Get("Cf-Connecting-Ip"); ip != "" {
-		return ip
+	mu       sync.Mutex
+	visitors map[string]*visitor
+}
+
+func newRateLimiter(trustCloudflare bool) *rateLimiter {
+	return &rateLimiter{
+		trustCloudflare: trustCloudflare,
+		visitors:        make(map[string]*visitor),
+	}
+}
+
+// clientIP returns the address used to identify a client. By default this is
+// the connection's address. With trustCloudflare, it is the Cf-Connecting-Ip
+// header that Cloudflare sets; anyone can send that header, so it is only
+// trusted when the server is reachable through Cloudflare alone.
+func (l *rateLimiter) clientIP(r *http.Request) string {
+	if l.trustCloudflare {
+		if ip := r.Header.Get("Cf-Connecting-Ip"); net.ParseIP(ip) != nil {
+			return ip
+		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -243,45 +269,51 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-func rateLimiter(next http.Handler) http.Handler {
-	go func() {
-		for {
-			time.Sleep(5 * time.Minute)
-			mu.Lock()
-			now := time.Now()
-			for ip, v := range visitors {
-				if now.After(v.resetAt) {
-					delete(visitors, ip)
-				}
-			}
-			mu.Unlock()
-		}
-	}()
+// allow records a request from ip and reports whether it is within the limit.
+func (l *rateLimiter) allow(ip string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip := clientIP(r)
-
-		mu.Lock()
-		v, exists := visitors[ip]
-		now := time.Now()
-		if !exists || now.After(v.resetAt) {
-			if len(visitors) >= maxVisitors && !exists {
-				mu.Unlock()
-				http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
-				return
-			}
-			visitors[ip] = &visitor{count: 1, resetAt: now.Add(time.Minute)}
-			mu.Unlock()
-			next.ServeHTTP(w, r)
-			return
-		}
+	v, ok := l.visitors[ip]
+	if ok && now.Before(v.resetAt) {
 		v.count++
-		if v.count > 60 {
-			mu.Unlock()
-			http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
+		return v.count <= rateLimit
+	}
+	if !ok && len(l.visitors) >= maxVisitors {
+		l.removeExpired(now)
+		if len(l.visitors) >= maxVisitors {
+			// The table is full of active clients. Let the request through
+			// untracked rather than refusing every new visitor.
+			return true
+		}
+	}
+	l.visitors[ip] = &visitor{count: 1, resetAt: now.Add(rateWindow)}
+	return true
+}
+
+// removeExpired forgets clients whose window has ended. Callers hold l.mu.
+func (l *rateLimiter) removeExpired(now time.Time) {
+	for ip, v := range l.visitors {
+		if !now.Before(v.resetAt) {
+			delete(l.visitors, ip)
+		}
+	}
+}
+
+func (l *rateLimiter) cleanupLoop() {
+	for range time.Tick(5 * time.Minute) {
+		l.mu.Lock()
+		l.removeExpired(time.Now())
+		l.mu.Unlock()
+	}
+}
+
+func (l *rateLimiter) middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !l.allow(l.clientIP(r), time.Now()) {
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many requests, try again in a minute"})
 			return
 		}
-		mu.Unlock()
 		next.ServeHTTP(w, r)
 	})
 }
