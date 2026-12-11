@@ -1,7 +1,7 @@
 <h1 align="center">whatmask</h1>
 
 <p align="center">
-  Subnet calculator for IPv4 and IPv6. Runs on the command line, with an optional web interface and JSON API.
+  Go rewrite of whatmask: single-binary IPv4 and IPv6 subnet calculator for the command line, with an optional web interface and JSON API.
 </p>
 
 <p align="center">
@@ -31,8 +31,9 @@ Usable hosts:     254
 
 - **Mask formats:** `/24`, `255.255.255.0`, `0xffffff00` and wildcard (`0.0.0.255`)
 - **IPv6:** compressed and expanded notation, address type (Global Unicast, Link-Local, Unique Local, …)
-- **Web interface** with live results, and a **JSON API**
-- **Self-contained:** single binary with no dependencies, 3MB Docker image
+- **Command line:** single binary for Linux, macOS and Windows, no dependencies
+- **Web interface** with live results and a **JSON API:** from the same binary (`whatmask --serve`) or as a 3MB Docker image
+- **x86-64 and ARM64** on every platform
 
 ## Quick start
 
