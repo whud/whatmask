@@ -136,6 +136,7 @@ func startServer(portFlag string) {
 	}
 	mux.Handle("/", http.FileServer(http.FS(staticFS)))
 	mux.HandleFunc("/api/calc", handleCalc)
+	mux.HandleFunc("/api/version", handleVersion)
 
 	handler := securityHeaders(rateLimiter(mux))
 
@@ -188,6 +189,15 @@ func handleCalc(w http.ResponseWriter, r *http.Request) {
 			*whatmask.IPv6Result
 		}{"network6", v})
 	}
+}
+
+// handleVersion reports the running version, shown in the web UI footer.
+func handleVersion(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"version": versionString()})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

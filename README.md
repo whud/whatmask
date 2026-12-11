@@ -242,6 +242,10 @@ curl "localhost:8080/api/calc?input=2001:db8::1/48"
 }
 ```
 
+#### `GET /api/version`
+
+Returns the running version, for example `{"version": "v1.2.0"}`.
+
 ## Development
 
 ```bash

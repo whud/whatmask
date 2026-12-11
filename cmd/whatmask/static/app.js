@@ -82,3 +82,27 @@ function renderResults(data) {
 }
 
 input.focus();
+
+// Show the running version next to the GitHub link in the footer.
+// Release versions (v1.2.3) link to their release notes.
+async function showVersion() {
+  try {
+    const res = await fetch('/api/version');
+    const { version } = await res.json();
+    if (!version) return;
+    const span = document.getElementById('version');
+    span.append(' \u00b7 ');
+    if (/^v\d+\.\d+\.\d+$/.test(version)) {
+      const a = document.createElement('a');
+      a.href = 'https://github.com/whud/whatmask/releases/tag/' + version;
+      a.textContent = version;
+      span.append(a);
+    } else {
+      span.append(version);
+    }
+  } catch {
+    // The version is only informational; leave the footer as it is.
+  }
+}
+
+showVersion();
