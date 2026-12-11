@@ -1,10 +1,10 @@
-# Contributing to whatmask
+# Contributing
 
-Bug reports, ideas and pull requests are welcome. For anything bigger than a small fix, please open an issue first so we can agree on the approach.
+Bug reports, feature requests and pull requests are welcome. Open an issue before starting larger changes.
 
-## Building and testing
+## Build and test
 
-You need [Go](https://go.dev/doc/install) 1.21 or newer. If the project needs a newer Go than you have, Go downloads it automatically.
+Requires [Go](https://go.dev/doc/install) 1.21 or newer. A newer toolchain required by `go.mod` is downloaded automatically.
 
 ```bash
 git clone https://github.com/whud/whatmask.git
@@ -15,7 +15,7 @@ go build ./cmd/whatmask/
 ./whatmask --serve      # web interface on http://localhost:8080
 ```
 
-To build and run the Docker image locally:
+Docker image:
 
 ```bash
 docker build -t whatmask .
@@ -24,43 +24,41 @@ docker run --rm -p 8080:8080 whatmask
 
 ## Project layout
 
-| Path | What it is |
+| Path | Contents |
 |---|---|
-| `cmd/whatmask/main.go` | Command-line mode, web server, JSON API and rate limiting |
-| `cmd/whatmask/static/` | The web interface (HTML, CSS, JavaScript), built into the program |
-| `internal/whatmask/` | The subnet calculations for IPv4 and IPv6 |
-| `Dockerfile` | Builds the Docker image |
+| `cmd/whatmask/main.go` | CLI, web server, JSON API, rate limiting |
+| `cmd/whatmask/static/` | Web interface (HTML, CSS, JavaScript), embedded in the binary |
+| `internal/whatmask/` | IPv4 and IPv6 subnet calculations |
+| `Dockerfile` | Docker image build |
 | `.github/workflows/docker.yml` | Builds, scans and publishes the Docker image |
-| `.github/workflows/release.yml` | Publishes a GitHub Release with downloadable programs |
-| `.goreleaser.yaml` | Which programs the release contains |
-| `.github/dependabot.yml` | Automatic update pull requests for Go and the workflows |
+| `.github/workflows/release.yml` | Publishes GitHub Releases with prebuilt binaries |
+| `.goreleaser.yaml` | Release binary configuration |
+| `.github/dependabot.yml` | Update pull requests for the Go base image, workflow actions and Go modules |
 
 ## Pull requests
 
-- Run `go test ./...` and `gofmt -l .` (it should print nothing) before you push.
-- Add a test for any change in how input is read or results are calculated.
-- Every pull request is built, tested and scanned for known vulnerabilities automatically.
+- Run `go test ./...` and `gofmt -l .` before pushing. `gofmt -l .` must print nothing.
+- Changes to input parsing or calculations require a test.
+- Pull requests are built, tested and scanned for known vulnerabilities automatically.
 
 ## Releasing
 
-This section is for maintainers.
-
-Releases are built by GitHub Actions. To publish a new version:
+Maintainers only. Releases are built by GitHub Actions from a version tag:
 
 ```bash
 git tag -a v1.2.3 -m "v1.2.3"
 git push origin v1.2.3
 ```
 
-This publishes:
+A release publishes:
 
 - the Docker image, tagged `1.2.3`, `1.2`, `1` and `latest`
-- a [GitHub Release](https://github.com/whud/whatmask/releases) with downloadable programs for Linux, macOS and Windows, a checksum file and release notes
+- a [GitHub Release](https://github.com/whud/whatmask/releases) with binaries for Linux, macOS and Windows, checksums and release notes
 
-Use [semantic versioning](https://semver.org): raise the last number for fixes, the middle number for new features, and the first number for changes that break how people use whatmask.
+Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for new features, major for breaking changes.
 
-### Keeping releases patched
+### Security updates
 
-- **Every Monday** the newest release's Docker image is rebuilt with the newest Go patch release, scanned, and republished under the same tags. If the scan finds a vulnerability that has a fix, nothing is published and GitHub emails you. To run it by hand, open the **Actions** tab, choose **Docker image** and click **Run workflow**.
-- **Dependabot** opens pull requests when a new Go version or workflow update is available. After merging one that updates Go, make a new patch release so the downloadable programs and the weekly rebuilds use it.
-- **GitHub pauses scheduled workflows** in public repositories after 60 days without commits. It emails you first; turn it back on under the **Actions** tab.
+- **Weekly rebuild:** every Monday the newest release's Docker image is rebuilt with the latest Go patch release, scanned and republished under the same tags. If the scan finds a vulnerability with an available fix, nothing is published and GitHub emails a failed-run notice. Manual run: **Actions** → **Docker image** → **Run workflow**.
+- **Dependabot** opens pull requests for new Go base images, workflow actions and Go modules. After merging a Go update, publish a patch release so the binaries and weekly rebuilds use it.
+- **Scheduled workflows pause** in public repositories after 60 days without activity. GitHub sends a warning email first. Re-enable under **Actions**.
