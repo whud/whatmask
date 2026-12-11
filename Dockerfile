@@ -5,7 +5,8 @@ ARG TARGETOS TARGETARCH
 # Version shown by whatmask --version; set by the release workflow.
 ARG VERSION=
 WORKDIR /src
-COPY go.mod ./
+# go.sum* also copies go.sum once the project has dependencies.
+COPY go.mod go.sum* ./
 COPY cmd/ cmd/
 COPY internal/ internal/
 RUN go test ./...

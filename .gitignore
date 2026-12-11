@@ -1,18 +1,27 @@
-# Go
+# Build output
 /whatmask
+/cmd/whatmask/whatmask
 *.exe
+# GoReleaser
+dist/
 
-# Environment / secrets
+# Go tooling
+*.test
+*.out
+go.work
+go.work.sum
+
+# Secrets
 .env
 .env.*
 *.pem
 *.key
 
-# Claude Code
+# Claude Code (local settings and worktrees)
 .claude/
 
-# IDE
+# Editors and OS
 .idea/
 .vscode/
 *.swp
-dist/
+.DS_Store

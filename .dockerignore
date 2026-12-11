@@ -1,5 +1,6 @@
 # The Dockerfile only needs these; everything else stays out of the build.
 *
 !go.mod
+!go.sum
 !cmd/
 !internal/
